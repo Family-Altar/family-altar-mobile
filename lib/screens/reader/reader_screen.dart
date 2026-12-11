@@ -113,8 +113,10 @@ class _ReaderScreenState extends State<ReaderScreen>
     // Below the negligible-scroll threshold, only the manual button marks
     // as read.
     if (_contentFitsWithoutScroll) return;
-    if (_scrollController.position.pixels ==
-        _scrollController.position.maxScrollExtent) {
+    // A tolerance, not `==`: a drag can come to rest a floating-point
+    // rounding error short of maxScrollExtent.
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - _endOfScrollTolerance) {
       context.read<ReadingBloc>().add(MarkAsReadEvent(_currentDate));
     }
   }
@@ -128,6 +130,8 @@ class _ReaderScreenState extends State<ReaderScreen>
   // Below this, remaining scroll distance is too small to reliably land
   // on maxScrollExtent.
   static const double _negligibleScrollExtent = 150;
+
+  static const double _endOfScrollTolerance = 1;
 
   void _checkScrollNeeded() {
     if (!mounted || !_scrollController.hasClients) return;

@@ -261,7 +261,10 @@ class ReadingBloc extends Bloc<ReadingEvent, ReadingState> {
         }
       }
       return await _autoMarkMissedDays(entries);
-    } on Exception {
+    } on Object {
+      // Not just Exception: valid JSON in the wrong shape throws a
+      // TypeError from the casts above, which would otherwise escape and
+      // leave the reader stuck loading.
       return {};
     }
   }
