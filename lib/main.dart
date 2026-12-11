@@ -3,6 +3,7 @@ import 'package:family_altar/models/volume.dart';
 import 'package:family_altar/navigation_service.dart';
 import 'package:family_altar/notification_service.dart';
 import 'package:family_altar/repository/reading_repository.dart';
+import 'package:family_altar/repository/search_repository.dart';
 import 'package:family_altar/screens/book_selection/book_selection_screen.dart';
 import 'package:family_altar/screens/foreword_preface/foreword_preface_screen.dart';
 import 'package:family_altar/screens/highlights/highlights_list_screen.dart';
@@ -11,6 +12,7 @@ import 'package:family_altar/screens/missed_days/missed_days_screen.dart';
 import 'package:family_altar/screens/reader/bloc/reading_bloc.dart';
 import 'package:family_altar/screens/reader/domain/reader_route_args.dart';
 import 'package:family_altar/screens/reader/reader_screen.dart';
+import 'package:family_altar/screens/search/search_screen.dart';
 import 'package:family_altar/screens/settings/settings_screen.dart';
 import 'package:family_altar/storage/local_reading_storage.dart';
 import 'package:family_altar/theme/bloc/theme_bloc.dart';
@@ -37,6 +39,10 @@ final GoRouter _router = GoRouter(
         GoRoute(
           path: 'settings',
           builder: (context, state) => const SettingsScreen(),
+        ),
+        GoRoute(
+          path: 'search',
+          builder: (context, state) => const SearchScreenProvider(),
         ),
         GoRoute(
           path: 'book-selection',
@@ -108,6 +114,9 @@ void main() async {
         providers: [
           RepositoryProvider.value(value: localReadingStorage),
           RepositoryProvider.value(value: readingRepository),
+          RepositoryProvider(
+            create: (_) => SearchRepository(readingRepository),
+          ),
         ],
         child: MultiBlocProvider(
           providers: [

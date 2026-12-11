@@ -29,6 +29,7 @@ environment:
 # versions available, run `flutter pub outdated`.
 dependencies:
   bloc: ^8.1.0
+  bloc_concurrency: ^0.2.5
   cupertino_icons: ^1.0.8
   equatable: ^2.0.5
   flutter:

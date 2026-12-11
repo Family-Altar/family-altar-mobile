@@ -146,6 +146,19 @@ class _HomeScreenState extends State<HomeScreen>
             ),
 
             ListTile(
+              leading: Icon(Icons.search, color: context.textColor),
+              title: Text(
+                'Search',
+                style: TextStyle(color: context.textColor),
+              ),
+              onTap: () {
+                context
+                  ..pop()
+                  ..push('/search');
+              },
+            ),
+
+            ListTile(
               leading: Icon(Icons.settings, color: context.textColor),
               title: Text(
                 'Settings',
