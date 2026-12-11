@@ -241,7 +241,7 @@ class ReadingBloc extends Bloc<ReadingEvent, ReadingState> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_activeVolumeKey, event.volume.index);
     await initializeFirstLaunchDate();
-    add(LoadReadingEvent(date: currentDate ?? DateTime.now()));
+    add(LoadReadingEvent(date: event.date ?? currentDate ?? DateTime.now()));
   }
 
   Future<Map<String, ReadingEntry>> _loadEntries() async {

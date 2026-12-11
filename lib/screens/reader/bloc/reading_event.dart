@@ -9,12 +9,15 @@ sealed class ReadingEvent extends Equatable {
 
 /// Switch between volumes
 class SwitchVolumeEvent extends ReadingEvent {
-  const SwitchVolumeEvent(this.volume);
+  const SwitchVolumeEvent(this.volume, {this.date});
 
   final Volume volume;
 
+  /// Day to load in the new volume. Defaults to the day currently shown.
+  final DateTime? date;
+
   @override
-  List<Object> get props => [volume];
+  List<Object> get props => [volume, if (date case final date?) date];
 }
 
 /// Load reading for a specific day (1-366)
