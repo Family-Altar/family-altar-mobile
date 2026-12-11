@@ -125,10 +125,7 @@ void installPluginMocks() {
   pluginCalls.clear();
   // Tests don't run the generated plugin registrant.
   AndroidFlutterLocalNotificationsPlugin.registerWith();
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-
-  messenger
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
     // SystemChrome calls otherwise never complete under fake async, which
     // would stall main()'s `await SystemChrome.setEnabledSystemUIMode`.
     ..setMockMethodCallHandler(SystemChannels.platform, (call) async => null)
