@@ -188,7 +188,12 @@ class _MonthDayRow extends StatelessWidget {
                 DropdownMenuItem(value: m, child: Text(_monthNames[m - 1])),
             ],
             onChanged: (value) {
-              if (value != null) onChanged(value, clampedDay);
+              // Clamp to the newly chosen month, not the current one —
+              // otherwise Dec 31 -> June keeps day 31 and rolls into July.
+              if (value != null) {
+                final newMax = _daysInMonth(value);
+                onChanged(value, clampedDay > newMax ? newMax : clampedDay);
+              }
             },
           ),
         ),

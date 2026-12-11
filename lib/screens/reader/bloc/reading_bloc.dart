@@ -241,7 +241,7 @@ class ReadingBloc extends Bloc<ReadingEvent, ReadingState> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_activeVolumeKey, event.volume.index);
     await initializeFirstLaunchDate();
-    add(LoadReadingEvent(date: currentDate ?? DateTime.now()));
+    add(LoadReadingEvent(date: event.date ?? currentDate ?? DateTime.now()));
   }
 
   Future<Map<String, ReadingEntry>> _loadEntries() async {
@@ -261,7 +261,10 @@ class ReadingBloc extends Bloc<ReadingEvent, ReadingState> {
         }
       }
       return await _autoMarkMissedDays(entries);
-    } on Exception {
+    } on Object {
+      // Not just Exception: valid JSON in the wrong shape throws a
+      // TypeError from the casts above, which would otherwise escape and
+      // leave the reader stuck loading.
       return {};
     }
   }
