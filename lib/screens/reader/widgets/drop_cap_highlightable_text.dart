@@ -94,6 +94,21 @@ class _DropCapHighlightableTextState extends State<DropCapHighlightableText> {
     _dropCapSelectionPreview.value = side != null && side.start == 0;
   }
 
+  /// The style [Text] actually draws [style] with, once it has added the
+  /// inherited defaults and the user's accessibility settings. Measuring with
+  /// anything else wraps differently from the screen, and words that don't
+  /// fit beside the drop cap are then cut off.
+  TextStyle _renderedStyle(BuildContext context, TextStyle style) {
+    return DefaultTextStyle.of(context).style
+        .merge(style)
+        .copyWith(
+          fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+          height: MediaQuery.maybeLineHeightScaleFactorOverrideOf(context),
+          letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+          wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.quote.isEmpty) return const SizedBox.shrink();
@@ -152,9 +167,10 @@ class _DropCapHighlightableTextState extends State<DropCapHighlightableText> {
     final capWidth = capPainter.width + widget.dropCapPadding.horizontal;
     final capHeight = capPainter.height + widget.dropCapPadding.vertical;
 
+    final bodyStyle = _renderedStyle(context, widget.baseStyle);
     final lineHeight =
         TextPainter(
-          text: TextSpan(style: widget.baseStyle),
+          text: TextSpan(style: bodyStyle),
           textDirection: textDirection,
           textScaler: textScaler,
         ).preferredLineHeight;
@@ -171,25 +187,22 @@ class _DropCapHighlightableTextState extends State<DropCapHighlightableText> {
         final searchWidth = (boundsWidth - 3).clamp(1.0, boundsWidth);
 
         // Finds how much of `rest` fits in the first `rows` lines at
-        // `boundsWidth`, mirroring the drop_cap_text package: lay out
-        // unconstrained-height to locate the character at the bottom of
-        // the last side-by-side row, then re-check with maxLines to see
-        // whether that many lines actually got used.
+        // `boundsWidth`: everything before the start of the next line.
         var sideEnd = rest.length;
         if (rows > 0 && rest.isNotEmpty) {
           final restPainter = TextPainter(
-            text: TextSpan(text: rest, style: widget.baseStyle),
+            text: TextSpan(text: rest, style: bodyStyle),
             textDirection: textDirection,
             textScaler: textScaler,
           )..layout(maxWidth: searchWidth);
-          final charIndex =
-              restPainter
-                  .getPositionForOffset(Offset(0, rows * lineHeight))
-                  .offset;
-          restPainter
-            ..maxLines = rows
-            ..layout(maxWidth: searchWidth);
-          if (restPainter.didExceedMaxLines) sideEnd = charIndex;
+          final lines = restPainter.computeLineMetrics();
+          if (lines.length > rows) {
+            sideEnd =
+                restPainter
+                    .getPositionForOffset(Offset(0, lines[rows].baseline))
+                    .offset;
+          }
+          restPainter.dispose();
         }
 
         final sideText = rest.substring(0, sideEnd);
