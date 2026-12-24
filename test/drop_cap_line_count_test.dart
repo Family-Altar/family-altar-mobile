@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:family_altar/screens/reader/cubit/highlight_cubit.dart';
 import 'package:family_altar/screens/reader/widgets/drop_cap_highlightable_text.dart';
 import 'package:family_altar/screens/reader/widgets/highlightable_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -68,7 +71,27 @@ Future<int> _sideLineCount(
   return (sideParagraph.size.height / singleLineHeight).round();
 }
 
+/// Loads a bundled font, since tests otherwise draw every letter as an
+/// identical square and wrap lines unlike the app does.
+Future<void> _loadFont(String family, List<String> paths) {
+  final loader = FontLoader(family);
+  for (final path in paths) {
+    loader.addFont(
+      Future.value(ByteData.sublistView(File(path).readAsBytesSync())),
+    );
+  }
+  return loader.load();
+}
+
 void main() {
+  setUpAll(() async {
+    await _loadFont('OpenSans', [
+      'assets/fonts/google_fonts/OpenSans-Regular.ttf',
+      'assets/fonts/google_fonts/OpenSans-Bold.ttf',
+    ]);
+    await _loadFont('OldEnglish', ['assets/fonts/oldenglishtextmt.ttf']);
+  });
+
   testWidgets('text beside the drop cap is capped at 3 lines', (tester) async {
     final lineCount = await _sideLineCount(
       tester,
@@ -145,4 +168,84 @@ void main() {
       );
     }
   });
+
+  // The text drawn beside the cap inherits letter spacing from the theme and
+  // from accessibility settings. If the split is measured without it, the
+  // last words beside the cap wrap onto a line that is never shown.
+  for (final (name, media) in [
+    ('default settings', const MediaQueryData()),
+    ('larger text', const MediaQueryData(textScaler: TextScaler.linear(1.3))),
+    ('bold text', const MediaQueryData(boldText: true)),
+    (
+      'wider text spacing',
+      const MediaQueryData(
+        letterSpacingOverride: 2,
+        wordSpacingOverride: 4,
+        lineHeightScaleFactorOverride: 1.5,
+      ),
+    ),
+  ]) {
+    testWidgets('no words are lost beside the drop cap with $name', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(500, 4000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final failures = <String>[];
+      for (var width = 280.0; width <= 440; width += 4) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: media,
+              child: BlocProvider(
+                create: (_) => HighlightCubit(),
+                child: Scaffold(
+                  body: SizedBox(
+                    width: width,
+                    child: const DropCapHighlightableText(
+                      quote: _jesusQuote,
+                      dropCapStyle: TextStyle(
+                        fontFamily: 'OldEnglish',
+                        fontSize: 50,
+                      ),
+                      baseStyle: TextStyle(
+                        fontFamily: 'OpenSans',
+                        fontSize: 16,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final paragraphs = tester.renderObjectList<RenderParagraph>(
+          find.descendant(
+            of: find.byType(DropCapHighlightableText),
+            matching: find.byType(RichText),
+          ),
+        );
+        final shown = paragraphs.map((p) => p.text.toPlainText()).join();
+        final side = paragraphs.elementAt(1);
+        final sideLines =
+            side
+                .getBoxesForSelection(
+                  TextSelection(
+                    baseOffset: 0,
+                    extentOffset: side.text.toPlainText().length,
+                  ),
+                )
+                .map((box) => box.top.round())
+                .toSet()
+                .length;
+
+        if (shown != _jesusQuote) failures.add('$width: text differs');
+        if (side.didExceedMaxLines) failures.add('$width: words cut off');
+        if (sideLines > 3) failures.add('$width: $sideLines lines');
+      }
+      expect(failures, isEmpty);
+    });
+  }
 }
